@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zenify — Result</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .wrap { max-width: 850px; margin: 16px auto; padding: 0 16px; }
+    .card.center { text-align:center; }
+    .score { font-size: 40px; font-weight: 700; margin: 4px 0 12px; }
+    .level { font-size: 20px; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Zenify</h1>
+    <p>Your session summary</p>
+  </header>
+
+  <main class="wrap">
+    <section class="card center">
+      <h2>Stress Level</h2>
+      <div class="score">{{ (score*100)|round|int }}%</div>
+      <div class="level">
+        {% if level == 'high' %}
+          High
+        {% elif level == 'medium' %}
+          Medium
+        {% else %}
+          Low
+        {% endif %}
+      </div>
+      <div class="level-indicator">
+        <span class="badge low {% if level=='low' %}on low{% endif %}">Low</span>
+        <span class="badge medium {% if level=='medium' %}on medium{% endif %}">Medium</span>
+        <span class="badge high {% if level=='high' %}on high{% endif %}">High</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Recommended Exercises</h3>
+      <ul class="tips">
+        {% for t in tips %}
+          <li>{{ t }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <div class="actions" style="margin-top:12px;">
+      <a href="/session"><button>Run Another Session</button></a>
+      <a href="/"><button>Home</button></a>
+    </div>
+  </main>
+
+  <footer>
+    <small>© 2025 Zenify</small>
+  </footer>
+</body>
+</html>

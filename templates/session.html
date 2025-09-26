@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zenify — Session</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .layout { max-width: 1000px; margin: 16px auto; padding: 0 16px; }
+    .top { display:flex; align-items:center; justify-content:space-between; }
+    .timer { font-weight:600; color:#111827; }
+    .video-wrap { margin-top: 12px; background:white; border-radius: 12px; padding: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    .status { margin-top: 12px; }
+    .actions { margin-top: 16px; display:flex; gap:10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Zenify</h1>
+    <p>30-second stress awareness session</p>
+  </header>
+
+  <main class="layout">
+    <div class="top">
+      <h2>Session</h2>
+      <div class="timer">Time left: <span id="count">30</span>s</div>
+    </div>
+
+    <div class="video-wrap">
+      <img id="video" src="/video" alt="Video stream" />
+    </div>
+
+    <section class="status card">
+      <h3>Status</h3>
+      <div id="status">Initializing...</div>
+      <div class="level-indicator">
+        <span id="level-low" class="badge low">Low</span>
+        <span id="level-medium" class="badge medium">Medium</span>
+        <span id="level-high" class="badge high">High</span>
+      </div>
+      <ul id="tips" class="tips"></ul>
+    </section>
+
+    <div class="actions">
+      <a href="/"><button>Home</button></a>
+      <button id="finish">Finish Now</button>
+    </div>
+  </main>
+
+  <script>
+    let latest = { level: 'low', score: 0 };
+
+    async function pollStatus(){
+      try {
+        const res = await fetch('/status');
+        const data = await res.json();
+        latest = { level: data.level, score: data.score };
+        document.getElementById('status').textContent = `Stress: ${(data.score*100).toFixed(0)}% (${data.level})`;
+        ['low','medium','high'].forEach(l => document.getElementById('level-'+l).classList.remove('on'));
+        document.getElementById('level-'+data.level).classList.add('on');
+        const tips = document.getElementById('tips');
+        tips.innerHTML = '';
+        data.tips.forEach(t => { const li = document.createElement('li'); li.textContent = t; tips.appendChild(li); });
+      } catch(e) {}
+    }
+    setInterval(pollStatus, 1500);
+    pollStatus();
+
+    // 30-second countdown then redirect to result
+    let s = 30;
+    const el = document.getElementById('count');
+    const iv = setInterval(() => {
+      s -= 1; el.textContent = s;
+      if (s <= 0) { clearInterval(iv); finish(); }
+    }, 1000);
+
+    function finish(){
+      const params = new URLSearchParams({ level: latest.level, score: latest.score });
+      window.location.href = `/result?${params.toString()}`;
+    }
+
+    document.getElementById('finish').addEventListener('click', finish);
+  </script>
+</body>
+</html>

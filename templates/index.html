@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stress Monitor</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header>
+    <h1>Stress Monitor</h1>
+    <p>Live camera analysis with stress-level guidance</p>
+  </header>
+
+  <main class="container">
+    <section class="video-panel card">
+      <h2>Live Feed</h2>
+      <img id="video" src="/video" alt="Video stream" />
+    </section>
+
+    <section class="status-panel card">
+      <h2>Status</h2>
+      <div id="status">Loading...</div>
+      <div class="level-indicator">
+        <span id="level-low" class="badge low">Low</span>
+        <span id="level-medium" class="badge medium">Medium</span>
+        <span id="level-high" class="badge high">High</span>
+      </div>
+      <ul id="tips" class="tips"></ul>
+      <div class="actions">
+        <button id="startBreathing">Start Breathing Timer</button>
+      </div>
+
+      <div id="breathing" class="breathing hidden">
+        <h3>Breathing Timer</h3>
+        <p id="breathPhase">Ready</p>
+        <div class="circle" id="circle"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <small>Session data saved to logs/sessions.csv</small>
+  </footer>
+
+  <script>
+    // Poll status every 1.5s
+    async function pollStatus() {
+      try {
+        const res = await fetch('/status');
+        const data = await res.json();
+        const status = document.getElementById('status');
+        const tips = document.getElementById('tips');
+        status.textContent = `Stress: ${(data.score*100).toFixed(0)}% (${data.level})`;
+        // badges highlight
+        ['low','medium','high'].forEach(l => {
+          document.getElementById('level-'+l).classList.remove('on');
+        });
+        document.getElementById('level-'+data.level).classList.add('on');
+        tips.innerHTML = '';
+        data.tips.forEach(t => {
+          const li = document.createElement('li');
+          li.textContent = t;
+          tips.appendChild(li);
+        });
+      } catch (e) {
+        // ignore temporary failures
+      }
+    }
+    setInterval(pollStatus, 1500);
+    pollStatus();
+
+    // Simple box-breathing animation: 4-4-4-4
+    const circle = document.getElementById('circle');
+    const phaseEl = document.getElementById('breathPhase');
+    const breathing = document.getElementById('breathing');
+
+    function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
+
+    async function boxBreathing(cycles=4) {
+      breathing.classList.remove('hidden');
+      for (let i=0; i<cycles; i++) {
+        phaseEl.textContent = 'Inhale 4s';
+        circle.className = 'circle inhale';
+        await sleep(4000);
+
+        phaseEl.textContent = 'Hold 4s';
+        circle.className = 'circle hold';
+        await sleep(4000);
+
+        phaseEl.textContent = 'Exhale 4s';
+        circle.className = 'circle exhale';
+        await sleep(4000);
+
+        phaseEl.textContent = 'Hold 4s';
+        circle.className = 'circle hold';
+        await sleep(4000);
+      }
+      phaseEl.textContent = 'Done';
+      circle.className = 'circle';
+    }
+
+    document.getElementById('startBreathing').addEventListener('click', async () => {
+      try { await fetch('/start-breathing', {method:'POST'}); } catch (e) {}
+      boxBreathing(4);
+    });
+  </script>
+</body>
+</html>

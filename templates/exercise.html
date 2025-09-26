@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zenify — Exercise</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .layout { max-width: 900px; margin: 16px auto; padding: 0 16px; }
+    .breath { height: 260px; display:flex; align-items:center; justify-content:center; margin-top: 16px; }
+    .circle { width: 120px; height: 120px; border-radius: 50%; background: #e5f3ff; border: 3px solid #3b82f6; transition: transform 1s ease; }
+    .stage { margin-top: 16px; font-size: 1.1rem; font-weight: 600; }
+    .tips li { margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Zenify</h1>
+    <p>Guided breathing and quick tips</p>
+  </header>
+
+  <main class="layout">
+    <a href="/"><button>Home</button></a>
+    <h2>Recommended for your level: {{ level|capitalize }}</h2>
+    <p>Current stress: {{ (score*100)|round|int }}%</p>
+
+    <section class="card">
+      <h3>Breathing Exercise</h3>
+      <div class="breath">
+        <div id="circle" class="circle"></div>
+      </div>
+      <div id="stage" class="stage">Get ready...</div>
+      <div style="margin-top:8px">Time left: <span id="time">60</span>s</div>
+      <div style="margin-top:10px">
+        <button id="start">Start</button>
+        <button id="stop">Stop</button>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+      <h3>Tips</h3>
+      <ul class="tips">
+        {% for t in tips %}
+          <li>{{ t }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    // Simple guided breathing: 4-4-4-4 box by default; adjust per level
+    const level = '{{ level }}';
+    let pattern = [4,4,4,4]; // inhale, hold, exhale, hold
+    if (level === 'medium') pattern = [4,0,6,0];
+    if (level === 'high') pattern = [4,4,6,4];
+
+    const labels = ['Inhale', 'Hold', 'Exhale', 'Hold'];
+    let running = false, t = 60, timerIv = null, stageIv = null, idx = 0;
+    const elCircle = document.getElementById('circle');
+    const elStage = document.getElementById('stage');
+    const elTime = document.getElementById('time');
+
+    function setScale(scale){ elCircle.style.transform = `scale(${scale})`; }
+
+    function step(){
+      const dur = pattern[idx];
+      const label = labels[idx];
+      if (dur <= 0){ idx = (idx+1) % pattern.length; return step(); }
+      elStage.textContent = `${label} ${dur}s`;
+      // animate scale
+      if (label === 'Inhale') setScale(1.35);
+      if (label === 'Exhale') setScale(1.0);
+      if (label === 'Hold') setScale(1.2);
+      let left = dur;
+      stageIv = setInterval(() => {
+        if (!running) { clearInterval(stageIv); return; }
+        left -= 1; elStage.textContent = `${label} ${left}s`;
+        if (left <= 0){ clearInterval(stageIv); idx = (idx+1) % pattern.length; step(); }
+      }, 1000);
+    }
+
+    function start(){
+      if (running) return;
+      running = true; idx = 0; setScale(1.0);
+      t = 60; elTime.textContent = t;
+      step();
+      timerIv = setInterval(() => {
+        if (!running) return;
+        t -= 1; elTime.textContent = t;
+        if (t <= 0){ stop(); }
+      }, 1000);
+    }
+
+    function stop(){
+      running = false;
+      clearInterval(timerIv); clearInterval(stageIv);
+      elStage.textContent = 'Paused';
+      setScale(1.0);
+    }
+
+    document.getElementById('start').addEventListener('click', start);
+    document.getElementById('stop').addEventListener('click', stop);
+  </script>
+</body>
+</html>
